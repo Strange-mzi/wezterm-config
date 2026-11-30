@@ -15,6 +15,10 @@ try {
     if ((Get-FileHash -LiteralPath $destination).Hash -ne (Get-FileHash -LiteralPath (Join-Path $root 'wezterm.lua')).Hash) {
         throw 'Installed config does not match source'
     }
+    if ((Get-FileHash -LiteralPath (Join-Path $configDir 'devices.lua')).Hash -ne
+        (Get-FileHash -LiteralPath (Join-Path $root 'devices.lua')).Hash) {
+        throw 'Device module was not installed'
+    }
     $backups = @(Get-ChildItem -LiteralPath $configDir -Filter 'wezterm.lua.bak.*')
     if ($backups.Count -ne 1 -or [IO.File]::ReadAllText($backups[0].FullName) -ne 'original config') {
         throw 'Existing config was not backed up correctly'

@@ -7,11 +7,15 @@ param(
 $ErrorActionPreference = 'Stop'
 $source = Join-Path $PSScriptRoot 'wezterm.lua'
 $example = Join-Path $PSScriptRoot 'wezterm.local.example.lua'
+$devices = Join-Path $PSScriptRoot 'devices.lua'
 if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
     throw "Missing config: $source"
 }
 if (-not (Test-Path -LiteralPath $example -PathType Leaf)) {
     throw "Missing local settings example: $example"
+}
+if (-not (Test-Path -LiteralPath $devices -PathType Leaf)) {
+    throw "Missing device module: $devices"
 }
 
 New-Item -ItemType Directory -Path $ConfigDir -Force | Out-Null
@@ -66,6 +70,7 @@ if ($terminalPackage) {
     }
 }
 
+Set-ConfigFile (Join-Path $ConfigDir 'devices.lua') ([IO.File]::ReadAllBytes($devices))
 Set-ConfigFile $destination ([IO.File]::ReadAllBytes($source))
 
 # Stable 20240203 checks ~/.wezterm.lua before ~/.config/wezterm/wezterm.lua.

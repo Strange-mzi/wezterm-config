@@ -1,9 +1,20 @@
 -- Run with Lua 5.2+; mocks the WezTerm API rather than opening a GUI.
 local handlers = {}
 local events = {}
+local sandbox = os.tmpname()
+os.remove(sandbox)
+assert(os.execute('mkdir -p "' .. sandbox .. '"'))
+local function copy_devices(directory)
+  local source = assert(io.open('devices.lua', 'r'))
+  local target = assert(io.open(directory .. '/devices.lua', 'w'))
+  target:write(source:read('*a'))
+  source:close(); target:close()
+end
+copy_devices(sandbox)
 local mock = {
   target_triple = 'x86_64-pc-windows-msvc',
-  config_dir = os.getenv('WEZTERM_TEST_CONFIG_DIR') or '/tmp/wezterm-config-test-missing',
+  config_dir = sandbox,
+  GLOBAL = {},
   action = setmetatable({
     ClearSelection = { name = 'ClearSelection' }, Nop = { name = 'Nop' },
   }, { __index = function(_, name)
@@ -37,6 +48,7 @@ local function key(config, name, mods)
 end
 local function pane(domain, process, cwd)
   return {
+    pane_id = function() return 42 end,
     get_domain_name = function() return domain end,
     get_foreground_process_name = function() return process end,
     get_current_working_dir = function() return cwd and { file_path = cwd } end,
@@ -138,6 +150,7 @@ end
 local temporary = os.tmpname()
 os.remove(temporary)
 assert(os.execute('mkdir -p "' .. temporary .. '"'))
+copy_devices(temporary)
 mock.config_dir = temporary
 local local_path = temporary .. '/wezterm.local.lua'
 local file = assert(io.open(local_path, 'w'))
@@ -153,6 +166,7 @@ local target = key(customized, '4', 'CTRL').value.args
 assert(target[2] == '--distribution' and target[3] == 'Ubuntu-24.04')
 assert(key(customized, '1', 'CTRL').value.args[1] == 'pwsh.exe')
 os.remove(local_path)
+os.remove(temporary .. '/devices.lua')
 assert(os.execute('rmdir "' .. temporary .. '"'))
 
 if arg and arg[1] then
@@ -161,5 +175,8 @@ if arg and arg[1] then
   assert(installed.color_scheme == 'Catppuccin Mocha')
   print('PASS: installed home entry forwards configuration and device settings')
 end
+
+os.remove(sandbox .. '/devices.lua')
+assert(os.execute('rmdir "' .. sandbox .. '"'))
 
 print('PASS: shortcuts, WSL boundaries, callbacks, Chinese labels, status, native shells, local overrides, clipboard, font weight')

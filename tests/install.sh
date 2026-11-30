@@ -12,6 +12,7 @@ printf 'return { font_size = 15 }\n' > "$XDG_CONFIG_HOME/wezterm/wezterm.local.l
 printf 'old home config\n' > "$WEZTERM_ENTRYPOINT"
 sh "$root/install.sh"
 cmp "$root/wezterm.lua" "$XDG_CONFIG_HOME/wezterm/wezterm.lua"
+cmp "$root/devices.lua" "$XDG_CONFIG_HOME/wezterm/devices.lua"
 backups=$(find "$XDG_CONFIG_HOME/wezterm" -name 'wezterm.lua.bak.*' -type f)
 test "$(printf '%s\n' "$backups" | wc -l | tr -d ' ')" = 1
 test "$(cat "$backups")" = 'original config'

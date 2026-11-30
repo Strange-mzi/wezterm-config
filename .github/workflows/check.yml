@@ -11,6 +11,7 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y lua5.4
       - run: lua5.4 tests/check.lua
+      - run: lua5.4 tests/devices.lua
       - run: sh tests/install.sh
   windows-installer:
     runs-on: windows-latest

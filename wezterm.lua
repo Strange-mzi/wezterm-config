@@ -43,6 +43,10 @@ local function wsl_command(cwd)
   return { label = 'WSL', args = args, domain = { DomainName = 'local' } }
 end
 
+local devices_file = config_dir .. '/devices.lua'
+wezterm.add_to_config_reload_watch_list(devices_file)
+local devices = assert(loadfile(devices_file))(wezterm, settings, windows, wsl_command)
+
 local function environment(domain, process)
   if domain and domain:lower():match('^wsl:') then return 'WSL' end
   if domain and domain ~= 'local' then return domain end
@@ -65,6 +69,7 @@ end
 
 local function split(direction)
   return wezterm.action_callback(function(window, pane)
+    if devices.split(window, pane, direction) then return end
     window:perform_action(act.SplitPane {
       direction = direction,
       command = current_command(pane),
@@ -115,7 +120,7 @@ wezterm.on('format-tab-title', function(tab, _, _, _, hover, max_width)
   local project = basename(cwd)
   local title = tab.tab_title
   if not title or title == '' then
-    title = kind .. (project ~= '' and ' / ' .. project or '')
+    title = devices.label_for(pane.pane_id) or (kind .. (project ~= '' and ' / ' .. project or ''))
   end
   local unseen = false
   for _, item in ipairs(tab.panes) do
@@ -140,7 +145,7 @@ wezterm.on('update-status', function(window, pane)
   local cwd = uri and uri.file_path
   if kind == 'WSL' then cwd = linux_directory(uri) end
   local project = basename(cwd)
-  local label = kind .. (project ~= '' and ' / ' .. project or '')
+  local label = devices.label_for(pane:pane_id()) or (kind .. (project ~= '' and ' / ' .. project or ''))
   local width = math.floor(pane:get_dimensions().cols * 0.35)
   window:set_right_status(wezterm.format {
     { Foreground = { Color = '#a6adc8' } },
@@ -154,6 +159,7 @@ config.keys = {
   {
     key = 'T', mods = 'CTRL|SHIFT',
     action = wezterm.action_callback(function(window, pane)
+      if devices.new_tab(window, pane) then return end
       window:perform_action(act.SpawnCommandInNewTab(current_command(pane)), pane)
     end),
   },
@@ -170,6 +176,8 @@ config.keys = {
     },
   },
 }
+
+for _, binding in ipairs(devices.keys) do config.keys[#config.keys + 1] = binding end
 
 -- Right click copies the selection and clears it; the next click can paste.
 -- Handle mouse-reporting mode too so AI TUIs don't swallow clipboard clicks.

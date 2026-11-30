@@ -2,7 +2,7 @@
 
 给 Windows、WSL 和 AI CLI 使用的 WezTerm 配置。采用 Catppuccin Mocha 配色、清晰的中英文字体和接近 Windows Terminal 的快捷键，同时提供项目标签、分屏与简单状态栏。
 
-配置为单个 Lua 文件，使用 WezTerm 内置功能，不需要额外的 Lua 插件、Nerd Font、Fish 或提示符框架。Windows 默认字体对齐 Windows Terminal 的 Cascadia Mono；Linux、macOS 使用 JetBrains Mono，并保留原来的默认登录 Shell。
+配置由主文件和 `devices.lua` 设备模块组成，使用 WezTerm 内置功能，不需要额外的 Lua 插件、Nerd Font、Fish 或提示符框架。Windows 默认字体对齐 Windows Terminal 的 Cascadia Mono；Linux、macOS 使用 JetBrains Mono，并保留原来的默认登录 Shell。
 
 ## 外观与行为
 
@@ -15,6 +15,7 @@
 - Windows 上使用 `Ctrl+4` 直接打开系统默认的 WSL 发行版，无需先进入 CMD。
 - 终端正文右键：有选区时复制并取消选区，没有选区时粘贴；在 AI CLI 鼠标接管模式下也生效。
 - 在 WSL 中新建标签、分屏时继续使用 WSL。已获得 Linux 工作目录时沿用该目录，否则进入 Linux 用户主目录。
+- SSH 主机选择、ADB 设备选择，以及按设备组织的工作区与调试布局。
 
 ## 安装
 
@@ -36,6 +37,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 
 ```text
 %USERPROFILE%\.config\wezterm\wezterm.lua
+%USERPROFILE%\.config\wezterm\devices.lua
 %USERPROFILE%\.config\wezterm\wezterm.local.lua
 %USERPROFILE%\.wezterm.lua  (加载入口，指向上面的通用配置)
 ```
@@ -64,6 +66,10 @@ sh install.sh
 
 | 快捷键 | 功能 |
 | --- | --- |
+| `F6` | SSH 主机选择器 |
+| `F7` | ADB 设备选择器 |
+| `F8` | 搜索并切换工作区 |
+| `F9` | 在当前设备工作区新建调试布局标签 |
 | `Ctrl+1` | Windows：新建 PowerShell 标签 |
 | `Ctrl+4` | Windows：直接新建 WSL 标签 |
 | `Ctrl+Shift+T` | 在当前环境中新建标签 |
@@ -94,6 +100,55 @@ sh install.sh
 查看当前版本完整的原生快捷键，可运行 `wezterm --skip-config show-keys`；查看已加载配置后的实际快捷键，用 `wezterm show-keys`。这两条都包含完整键位表，具体以安装的版本为准。
 
 如果 AI CLI 或 Vim 接管了鼠标，按住 `Shift` 再拖动左键来选择终端文字，然后右键复制。正文右键用于剪贴板操作，不会把右键点击传给应用；顶部 `+` 的右键菜单不受影响。
+
+## SSH、ADB 与设备工作区
+
+### SSH
+
+按 `F6`，选择主机即可进入该设备的工作区。再次选择同一主机时切回已有工作区；需要额外会话时使用 `Ctrl+Shift+T`。
+
+Windows 默认通过所选 WSL 发行版中的 OpenSSH 连接，沿用 WSL 的 `~/.ssh/config`、密钥和连接选项。Linux、macOS 默认使用本机 OpenSSH。设备端沿用已有 SSH 服务，无需安装 WezTerm。
+
+自动发现读取主配置文件中的普通 `Host` 别名，跳过通配符与排除规则。通过 `Include` 引入的别名或其他目标可在选择器中手工输入，或在本地设置的 `ssh_hosts` 中列出。实际连接仍由 OpenSSH 完整解析配置。菜单直接执行 SSH，不运行交互式 Shell 的启动文件；仅在启动脚本中设置的 agent、代理环境应按需配置到 SSH 的 `IdentityAgent`、`ProxyCommand` 等选项。
+
+### ADB
+
+按 `F7`，选择器显示当前客户端以及 `adb devices -l` 的结果。只有状态为 `device` 的设备会打开 Shell；`offline`、`unauthorized` 等状态会提示先处理连接。所有设备命令都使用明确的 `-s 序列号`，不会自动改选另一台设备。
+
+Windows 默认使用 Windows ADB，依次查找本机 `LOCALAPPDATA/Android/platform-tools/adb.exe`、`LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe`，最后使用 PATH 中的 `adb.exe`。Linux、macOS 使用本机 `adb`。如果平时使用 WSL ADB，请明确设置 `adb_backend = 'wsl'`；不会在不同客户端之间自动切换。
+
+ADB 设备查询只在打开选择器时执行；终端启动、配置重载和标签绘制不会探测或连接设备。打开选择器可能按 ADB 自身行为启动对应客户端的本机 server。
+
+### 分屏、日志与本地操作
+
+通过 `F6` / `F7` 创建的设备终端会记住所选目标和客户端。`Ctrl+Shift+T`、`Ctrl+Shift+D/E` 会再打开同一设备的 Shell；从日志分屏操作时也会打开该设备的 Shell。本地构建分屏继续保持本地环境。手工在普通 Shell 中输入的 `ssh` / `adb shell` 不会自动获得这层设备关联。
+
+在设备工作区按 `F9` 新建一个调试标签：左侧为设备 Shell，右侧为设备日志，下方为本地终端。日志命令来自本地设备设置；未设置时先提示输入，取消则不创建，留空只创建设备 Shell 和本地终端。没有统一假定所有 ADB 设备都支持 Android `logcat`。每次按 `F9` 都新建一个布局标签，不会改动已有终端。
+
+在 `wezterm.local.lua` 中添加自己的设备设置，例如：
+
+```lua
+return {
+  ssh_backend = 'wsl',
+  adb_backend = 'windows',
+  -- adb_program = 'C:/Android/platform-tools/adb.exe',
+  -- ssh_hosts = { 'my-board', 'my-server' },
+  ssh_profiles = {
+    ['my-board'] = {
+      label = 'Lab board',
+      log_command = 'journalctl -f',
+      project_dir = '/home/me/project',
+    },
+  },
+  adb_profiles = {
+    ['DEVICE_SERIAL'] = { label = 'Android device', log_command = 'logcat' },
+  },
+}
+```
+
+`log_command` 会在所选设备上执行，应填写该设备实际支持的日志命令；`project_dir` 是本地 WSL / 本机项目目录，不是远端路径。设备别名、地址、序列号和自定义命令均留在本机设置中，不提交到公开仓库。非 Windows 环境的 `ssh_backend`、`adb_backend` 默认均为 `local`。
+
+设备关联保存在 WezTerm 进程内，配置重载后保留；退出程序后不恢复运行中的任务。工作区切换不会关闭其中的 Shell，网络断开与关闭窗口后的任务保活仍需服务端工具。
 
 ## 每台设备的设置
 
@@ -145,6 +200,7 @@ Windows 版 WezTerm 的输入法支持默认启用。字体回退改善中文显
 
 ```sh
 lua tests/check.lua
+lua tests/devices.lua
 sh tests/install.sh
 ```
 
@@ -154,7 +210,7 @@ Windows PowerShell 安装器测试：
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\install.ps1
 ```
 
-Lua 检查使用 WezTerm API mock，覆盖 WSL 新标签 / 分屏、工作目录边界、标签状态、默认 Shell 及入口传递的本地设置目录。安装器测试使用临时目录，覆盖旧入口迁移、备份、重复安装、特殊字符路径和本地设置保留。GitHub Actions 对 Lua 和 Windows PowerShell 安装器分别检查。
+Lua 检查使用 WezTerm API mock，覆盖 WSL / 设备新标签与分屏、工作目录边界、标签状态、默认 Shell、配置重载和本地设置目录。设备测试使用模拟输出，覆盖选择取消、设备状态、明确序列号、客户端、工作区复用和日志布局，不建立真实设备连接。安装器测试使用临时目录，覆盖旧入口迁移、备份、重复安装、特殊字符路径和本地设置保留。GitHub Actions 对 Lua 和 Windows PowerShell 安装器分别检查。
 
 ## 参考与许可
 

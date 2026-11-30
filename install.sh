@@ -6,8 +6,10 @@ config_dir=${XDG_CONFIG_HOME:-"$HOME/.config"}/wezterm
 entry_point=${WEZTERM_ENTRYPOINT:-"$HOME/.wezterm.lua"}
 source_file=$source_dir/wezterm.lua
 example_file=$source_dir/wezterm.local.example.lua
+devices_file=$source_dir/devices.lua
 test -f "$source_file"
 test -f "$example_file"
+test -f "$devices_file"
 mkdir -p "$config_dir"
 destination=$config_dir/wezterm.lua
 if [ "$entry_point" = "$destination" ]; then
@@ -32,6 +34,7 @@ install_file() (
     mv -f "$temporary" "$output_file"
 )
 
+install_file "$devices_file" "$config_dir/devices.lua"
 install_file "$source_file" "$destination"
 if [ ! -e "$config_dir/wezterm.local.lua" ]; then
     cp "$example_file" "$config_dir/wezterm.local.lua"
