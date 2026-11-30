@@ -7,7 +7,7 @@
 ## 外观与行为
 
 - 不透明的深色背景；默认 13 号半粗体（DemiBold）、1.10 行距。
-- JetBrains Mono 为英文字体；Windows 下添加微软雅黑中文回退。
+- JetBrains Mono 为英文字体；Windows 下从系统字体目录匹配明确指定 Bold 字重的微软雅黑，避免稳定版默认字体回退选择 Regular。
 - 顶部标签显示编号、环境和项目目录，例如 `1  WSL / my-project`。
 - 活动标签使用蓝色背景；非活动标签有新输出时显示 `*`。它只表示新输出，不代表 Agent 正在等待输入。
 - 右侧状态栏显示当前环境、项目名和时间。
@@ -37,11 +37,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```text
 %USERPROFILE%\.config\wezterm\wezterm.lua
 %USERPROFILE%\.config\wezterm\wezterm.local.lua
+%USERPROFILE%\.wezterm.lua  (加载入口，指向上面的通用配置)
 ```
 
-已有的目标配置会先备份为 `wezterm.lua.bak.时间戳`；设备本地设置 `wezterm.local.lua` 在更新时保留。默认启动 Windows 自带的 PowerShell；PowerShell 7 可在设备本地设置中选择。
+已有的通用配置和用户目录旧入口都会先备份为 `文件名.bak.时间戳`；设备本地设置 `wezterm.local.lua` 在更新时保留。默认启动 Windows 自带的 PowerShell；PowerShell 7 可在设备本地设置中选择。
 
-这里的 `.config\wezterm\wezterm.lua` 优先于此前手工创建的 `%USERPROFILE%\.wezterm.lua`。如果设置了 `WEZTERM_CONFIG_FILE`，或便携版程序目录中另有 `wezterm.lua`，请先确认 WezTerm 实际加载的配置位置。
+稳定版 `20240203` 实际优先读取 `%USERPROFILE%\.wezterm.lua`，与新版文档的目录顺序不同。安装器会备份并将这个旧入口改为加载 `.config\wezterm\wezterm.lua`，因此两种目录顺序都会加载同一份配置。入口也会监视通用配置的更新，并把正确的本地设置目录传递给它。
+
+如果设置了 `WEZTERM_CONFIG_FILE`，或便携版程序目录中另有 `wezterm.lua`，它们仍可能覆盖用户目录入口。可在 WezTerm 按 `Ctrl+Shift+L` 打开调试面板，输入 `wezterm.config_file` 查看实际入口；不要仅凭磁盘上文件存在来判断已生效。
 
 ### Linux / macOS
 
@@ -51,7 +54,7 @@ cd ~/wezterm-config
 sh install.sh
 ```
 
-安装到 `${XDG_CONFIG_HOME:-$HOME/.config}/wezterm/`，保留原有默认 Shell。安装的是运行 WezTerm 的操作系统配置；Windows 版 WezTerm 应运行 Windows 安装脚本，不必在 WSL 内重复安装。
+安装到 `${XDG_CONFIG_HOME:-$HOME/.config}/wezterm/`，同时备份并维护 `~/.wezterm.lua` 加载入口，保留原有默认 Shell。安装的是运行 WezTerm 的操作系统配置；Windows 版 WezTerm 应运行 Windows 安装脚本，不必在 WSL 内重复安装。
 
 保存后通常会自动加载，也可按 `Ctrl+Shift+R` 重新加载。首次安装后可以另开一个窗口验证，已有任务窗口先保留。
 
@@ -62,6 +65,7 @@ sh install.sh
 | `Ctrl+1` | Windows：新建 PowerShell 标签 |
 | `Ctrl+4` | Windows：直接新建 WSL 标签 |
 | `Ctrl+Shift+T` | 在当前环境中新建标签 |
+| `Ctrl+Shift+N` | 新建窗口（内置） |
 | `Ctrl+Shift+D` | 向右分屏 |
 | `Ctrl+Shift+E` | 向下分屏 |
 | `Ctrl+Shift+方向键` | 切换分屏（内置） |
@@ -74,9 +78,18 @@ sh install.sh
 | `Ctrl+Shift+C` / `Ctrl+Shift+V` | 复制 / 粘贴（内置） |
 | `Ctrl+Shift+F` | 搜索终端文字（内置） |
 | `Ctrl+Shift+P` | 命令面板（内置） |
+| `Ctrl+Shift+R` | 重新加载配置（内置） |
+| `Ctrl+Shift+L` | 调试面板，可查询实际配置入口（内置） |
+| `Shift+PageUp` / `Shift+PageDown` | 向上 / 向下翻页（内置） |
+| `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown` | 向左 / 向右移动当前标签（内置） |
+| `Alt+Enter` | 全屏 / 退出全屏（内置） |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | 放大 / 缩小 / 重置字号（内置） |
 
 右键顶部 `+` 也可打开启动菜单。这份配置仅覆盖表中需要自定义的键位，其余默认快捷键继续可用。`Ctrl+1`、`Ctrl+4` 是创建环境；`Ctrl+Shift+数字` 是切换已有标签。
+
+原生 `Ctrl+Shift+W` 关闭整个标签页，本配置将其改为关闭当前分屏；标签里只有一个分屏时，两者结果相同。停止正在运行的命令用 `Ctrl+C`，不需要关闭终端。
+
+查看当前版本完整的原生快捷键，可运行 `wezterm --skip-config show-keys`；查看已加载配置后的实际快捷键，用 `wezterm show-keys`。这两条都包含完整键位表，具体以安装的版本为准。
 
 如果 AI CLI 或 Vim 接管了鼠标，按住 `Shift` 再拖动左键来选择终端文字，然后右键复制。正文右键用于剪贴板操作，不会把右键点击传给应用；顶部 `+` 的右键菜单不受影响。
 
@@ -98,7 +111,7 @@ return {
 
 本地设置不需要提交到 GitHub。仓库中的 `wezterm.local.example.lua` 仅用于首次安装；更新脚本不会覆盖已存在的本地设置。
 
-字号和字重是两项独立设置。如果字太细，优先调整 `font_weight`，不必放大字号。请求的字重由系统和 WezTerm 实际可用的字体文件匹配。
+字号和字重是两项独立设置。如果英文太细，优先调整 `font_weight`，不必放大字号。Windows 默认中文回退单独指定为 Bold。如果自定义 `fonts` 列表，也可为每项分别指定 `family` 和 `weight`，参见本地设置模板。请求的字重由系统和 WezTerm 实际可用的字体文件匹配。
 
 ## 更新与恢复
 
@@ -138,7 +151,7 @@ Windows PowerShell 安装器测试：
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\install.ps1
 ```
 
-Lua 检查使用 WezTerm API mock，覆盖 WSL 新标签 / 分屏、工作目录边界、标签状态和 Linux / macOS 默认 Shell。安装器测试使用临时目录，覆盖已有配置备份、重复安装和本地设置保留。GitHub Actions 对 Lua 和 Windows PowerShell 安装器分别检查。
+Lua 检查使用 WezTerm API mock，覆盖 WSL 新标签 / 分屏、工作目录边界、标签状态、默认 Shell 及入口传递的本地设置目录。安装器测试使用临时目录，覆盖旧入口迁移、备份、重复安装、特殊字符路径和本地设置保留。GitHub Actions 对 Lua 和 Windows PowerShell 安装器分别检查。
 
 ## 参考与许可
 

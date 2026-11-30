@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$ConfigDir = (Join-Path ([Environment]::GetFolderPath('UserProfile')) '.config/wezterm')
+    [string]$ConfigDir = (Join-Path ([Environment]::GetFolderPath('UserProfile')) '.config/wezterm'),
+    [string]$EntryPoint = (Join-Path ([Environment]::GetFolderPath('UserProfile')) '.wezterm.lua')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,32 +15,56 @@ if (-not (Test-Path -LiteralPath $example -PathType Leaf)) {
 }
 
 New-Item -ItemType Directory -Path $ConfigDir -Force | Out-Null
+$ConfigDir = (Resolve-Path -LiteralPath $ConfigDir).ProviderPath
 $destination = Join-Path $ConfigDir 'wezterm.lua'
 $localSettings = Join-Path $ConfigDir 'wezterm.local.lua'
-$changed = -not (Test-Path -LiteralPath $destination -PathType Leaf)
-if (-not $changed) {
-    $changed = (Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $destination).Hash
+if ([IO.Path]::GetFullPath($EntryPoint) -eq [IO.Path]::GetFullPath($destination)) {
+    throw 'EntryPoint must be separate from the installed wezterm.lua'
 }
 
-if ($changed) {
-    if (Test-Path -LiteralPath $destination) {
-        $backup = $destination + '.bak.' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
-        Copy-Item -LiteralPath $destination -Destination $backup
+function Set-ConfigFile([string]$Path, [byte[]]$Bytes) {
+    if (Test-Path -LiteralPath $Path) {
+        if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+            throw "Config path is not a file: $Path"
+        }
+        $existing = [IO.File]::ReadAllBytes($Path)
+        if ([Convert]::ToBase64String($existing) -eq [Convert]::ToBase64String($Bytes)) { return }
+        $backup = $Path + '.bak.' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
+        Copy-Item -LiteralPath $Path -Destination $backup
         Write-Host "Backup: $backup"
     }
-    $temporary = Join-Path $ConfigDir ([IO.Path]::GetRandomFileName())
+    $directory = Split-Path -Parent ([IO.Path]::GetFullPath($Path))
+    New-Item -ItemType Directory -Path $directory -Force | Out-Null
+    $temporary = Join-Path $directory ([IO.Path]::GetRandomFileName())
     try {
-        Copy-Item -LiteralPath $source -Destination $temporary
-        Move-Item -LiteralPath $temporary -Destination $destination -Force
+        [IO.File]::WriteAllBytes($temporary, $Bytes)
+        Move-Item -LiteralPath $temporary -Destination $Path -Force
     }
     finally {
         if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary }
     }
 }
 
+Set-ConfigFile $destination ([IO.File]::ReadAllBytes($source))
 if (-not (Test-Path -LiteralPath $localSettings)) {
     Copy-Item -LiteralPath $example -Destination $localSettings
 }
+
+# Stable 20240203 checks ~/.wezterm.lua before ~/.config/wezterm/wezterm.lua.
+# Keep both version-specific discovery orders pointing to the same configuration.
+$luaDir = $ConfigDir.Replace('\', '/')
+$equals = '='
+while ($luaDir.Contains("]$equals]")) { $equals += '=' }
+$loader = @"
+-- Managed entry point; edit wezterm.local.lua in the installed directory.
+local wezterm = require 'wezterm'
+local config_dir = [$equals[$luaDir]$equals]
+local config_file = config_dir .. '/wezterm.lua'
+wezterm.add_to_config_reload_watch_list(config_file)
+return assert(loadfile(config_file))(config_dir)
+"@
+Set-ConfigFile $EntryPoint ([Text.Encoding]::UTF8.GetBytes($loader))
 Write-Host "Installed: $destination"
+Write-Host "Entry point: $EntryPoint"
 Write-Host "Device settings: $localSettings"
 Write-Host 'Reload WezTerm with Ctrl+Shift+R. Ctrl+4 opens WSL on Windows.'

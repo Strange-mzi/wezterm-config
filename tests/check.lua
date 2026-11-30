@@ -24,10 +24,10 @@ local mock = {
   strftime = function() return '12:34' end,
 }
 package.preload.wezterm = function() return mock end
-local function load_config(platform)
+local function load_config(platform, config_dir)
   handlers = {}
   mock.target_triple = platform or 'x86_64-pc-windows-msvc'
-  return dofile('wezterm.lua')
+  return assert(loadfile('wezterm.lua'))(config_dir)
 end
 local config = load_config()
 local function key(config, name, mods)
@@ -50,6 +50,8 @@ local window = {
 assert(config.default_prog[1] == 'powershell.exe')
 assert(config.disable_default_key_bindings ~= true)
 assert(config.font.attributes.weight == 'DemiBold')
+assert(config.font.families[2].family == 'Microsoft YaHei')
+assert(config.font.families[2].weight == 'Bold', 'Chinese fallback needs an explicit weight on Windows')
 assert(key(config, '1', 'CTRL').value.args[1] == 'powershell.exe')
 local wsl = key(config, '4', 'CTRL').value
 assert(wsl.args[1] == 'wsl.exe' and wsl.args[2] == '--cd' and wsl.args[3] == '~')
@@ -139,7 +141,9 @@ local local_path = temporary .. '/wezterm.local.lua'
 local file = assert(io.open(local_path, 'w'))
 file:write("return { font_size = 15, font_weight = 'Bold', default_shell = 'wsl', powershell = 'pwsh.exe', wsl_distribution = 'Ubuntu-24.04' }")
 file:close()
-local customized = load_config()
+-- A forwarding entry point has a different config_dir; use the passed directory.
+mock.config_dir = '/not-the-settings-directory'
+local customized = load_config(nil, temporary)
 assert(customized.font_size == 15)
 assert(customized.font.attributes.weight == 'Bold')
 assert(customized.default_prog[1] == 'wsl.exe')
@@ -148,5 +152,12 @@ assert(target[2] == '--distribution' and target[3] == 'Ubuntu-24.04')
 assert(key(customized, '1', 'CTRL').value.args[1] == 'pwsh.exe')
 os.remove(local_path)
 assert(os.execute('rmdir "' .. temporary .. '"'))
+
+if arg and arg[1] then
+  local installed = dofile(arg[1])
+  assert(installed.font_size == 15, 'Home loader lost the device-local settings directory')
+  assert(installed.color_scheme == 'Catppuccin Mocha')
+  print('PASS: installed home entry forwards configuration and device settings')
+end
 
 print('PASS: shortcuts, WSL boundaries, callbacks, Chinese labels, status, native shells, local overrides, clipboard, font weight')

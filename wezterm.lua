@@ -3,7 +3,9 @@ local wezterm = require 'wezterm'
 local act = wezterm.action
 local windows = wezterm.target_triple:find('windows', 1, true) ~= nil
 local settings = {}
-local settings_path = wezterm.config_dir .. '/wezterm.local.lua'
+-- The home entry point passes the actual installed directory when forwarding.
+local config_dir = ... or wezterm.config_dir
+local settings_path = config_dir .. '/wezterm.local.lua'
 wezterm.add_to_config_reload_watch_list(settings_path)
 local settings_file = io.open(settings_path, 'r')
 if settings_file then
@@ -72,7 +74,12 @@ end
 
 config.color_scheme = 'Catppuccin Mocha'
 local fonts = { 'JetBrains Mono' }
-if windows then fonts[#fonts + 1] = 'Microsoft YaHei' end
+if windows then
+  -- Windows fallback matching doesn't inherit the primary font's weight.
+  fonts[#fonts + 1] = { family = 'Microsoft YaHei', weight = 'Bold' }
+  -- The stable GDI locator can otherwise select the Regular TTC face.
+  config.font_dirs = { (os.getenv('WINDIR') or 'C:/Windows') .. '/Fonts' }
+end
 config.font = wezterm.font_with_fallback(settings.fonts or fonts, {
   weight = settings.font_weight or 'DemiBold',
 })

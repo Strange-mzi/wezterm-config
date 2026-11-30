@@ -3,7 +3,10 @@
 return {
   -- font_size = 13,
   -- font_weight = 'DemiBold', -- Use 'Bold' for heavier text, 'Medium' for lighter.
-  -- fonts = { 'JetBrains Mono', 'Microsoft YaHei' },
+  -- fonts = {
+  --   { family = 'JetBrains Mono', weight = 'DemiBold' },
+  --   { family = 'Microsoft YaHei', weight = 'Bold' },
+  -- },
 
   -- Windows only: start in WSL instead of PowerShell.
   -- default_shell = 'wsl',
