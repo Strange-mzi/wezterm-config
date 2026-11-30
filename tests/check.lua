@@ -4,12 +4,16 @@ local events = {}
 local mock = {
   target_triple = 'x86_64-pc-windows-msvc',
   config_dir = os.getenv('WEZTERM_TEST_CONFIG_DIR') or '/tmp/wezterm-config-test-missing',
-  action = setmetatable({}, { __index = function(_, name)
+  action = setmetatable({
+    ClearSelection = { name = 'ClearSelection' }, Nop = { name = 'Nop' },
+  }, { __index = function(_, name)
     return function(value) return { name = name, value = value } end
   end }),
   config_builder = function() return {} end,
   add_to_config_reload_watch_list = function() end,
-  font_with_fallback = function(value) return value end,
+  font_with_fallback = function(families, attributes)
+    return { families = families, attributes = attributes }
+  end,
   action_callback = function(callback) return callback end,
   on = function(name, callback) handlers[name] = callback end,
   truncate_right = function(value, width)
@@ -45,6 +49,7 @@ local window = {
 }
 assert(config.default_prog[1] == 'powershell.exe')
 assert(config.disable_default_key_bindings ~= true)
+assert(config.font.attributes.weight == 'DemiBold')
 assert(key(config, '1', 'CTRL').value.args[1] == 'powershell.exe')
 local wsl = key(config, '4', 'CTRL').value
 assert(wsl.args[1] == 'wsl.exe' and wsl.args[2] == '--cd' and wsl.args[3] == '~')
@@ -63,6 +68,32 @@ key(config, 'T', 'CTRL|SHIFT')(window, pane('SSH:server', 'bash', '/tmp'))
 assert(events[#events].value.domain == 'CurrentPaneDomain')
 assert(key(config, 'W', 'CTRL|SHIFT').name == 'CloseCurrentPane')
 assert(key(config, 'W', 'CTRL|SHIFT').value.confirm == true)
+
+-- Copying must not paste or submit text; a later click pastes after selection clears.
+local selection = '中文 selection'
+window.get_selection_text_for_pane = function() return selection end
+window.perform_action = function(_, action)
+  events[#events + 1] = action
+  if action.name == 'ClearSelection' then selection = '' end
+end
+for _, reporting in ipairs { false, true } do
+  local click, release
+  for _, binding in ipairs(config.mouse_bindings) do
+    if binding.mouse_reporting == reporting then
+      if binding.event.Down then click = binding.action else release = binding.action end
+    end
+  end
+  assert(click and release.name == 'Nop')
+  selection = '中文 selection'
+  local before = #events
+  click(window, {})
+  assert(#events == before + 2)
+  assert(events[before + 1].name == 'CopyTo' and events[before + 1].value == 'Clipboard')
+  assert(events[before + 2].name == 'ClearSelection')
+  click(window, {})
+  assert(#events == before + 3 and events[before + 3].name == 'PasteFrom')
+  assert(events[before + 3].value == 'Clipboard')
+end
 
 local function tab(cwd, process, domain)
   return {
@@ -106,10 +137,11 @@ assert(os.execute('mkdir -p "' .. temporary .. '"'))
 mock.config_dir = temporary
 local local_path = temporary .. '/wezterm.local.lua'
 local file = assert(io.open(local_path, 'w'))
-file:write("return { font_size = 15, default_shell = 'wsl', powershell = 'pwsh.exe', wsl_distribution = 'Ubuntu-24.04' }")
+file:write("return { font_size = 15, font_weight = 'Bold', default_shell = 'wsl', powershell = 'pwsh.exe', wsl_distribution = 'Ubuntu-24.04' }")
 file:close()
 local customized = load_config()
 assert(customized.font_size == 15)
+assert(customized.font.attributes.weight == 'Bold')
 assert(customized.default_prog[1] == 'wsl.exe')
 local target = key(customized, '4', 'CTRL').value.args
 assert(target[2] == '--distribution' and target[3] == 'Ubuntu-24.04')
@@ -117,4 +149,4 @@ assert(key(customized, '1', 'CTRL').value.args[1] == 'pwsh.exe')
 os.remove(local_path)
 assert(os.execute('rmdir "' .. temporary .. '"'))
 
-print('PASS: shortcuts, WSL directory boundaries, callbacks, Chinese labels, status, native shells, local overrides')
+print('PASS: shortcuts, WSL boundaries, callbacks, Chinese labels, status, native shells, local overrides, clipboard, font weight')

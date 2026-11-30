@@ -2,6 +2,7 @@
 -- This file stays on each device; installer updates never overwrite it.
 return {
   -- font_size = 13,
+  -- font_weight = 'DemiBold', -- Use 'Bold' for heavier text, 'Medium' for lighter.
   -- fonts = { 'JetBrains Mono', 'Microsoft YaHei' },
 
   -- Windows only: start in WSL instead of PowerShell.

@@ -73,7 +73,9 @@ end
 config.color_scheme = 'Catppuccin Mocha'
 local fonts = { 'JetBrains Mono' }
 if windows then fonts[#fonts + 1] = 'Microsoft YaHei' end
-config.font = wezterm.font_with_fallback(settings.fonts or fonts)
+config.font = wezterm.font_with_fallback(settings.fonts or fonts, {
+  weight = settings.font_weight or 'DemiBold',
+})
 config.font_size = settings.font_size or 13
 config.line_height = 1.10
 config.window_background_opacity = 1.0
@@ -159,6 +161,28 @@ config.keys = {
     },
   },
 }
+
+-- Right click copies the selection and clears it; the next click can paste.
+-- Handle mouse-reporting mode too so AI TUIs don't swallow clipboard clicks.
+local right_click = wezterm.action_callback(function(window, pane)
+  if window:get_selection_text_for_pane(pane) ~= '' then
+    window:perform_action(act.CopyTo 'Clipboard', pane)
+    window:perform_action(act.ClearSelection, pane)
+  else
+    window:perform_action(act.PasteFrom 'Clipboard', pane)
+  end
+end)
+config.mouse_bindings = {}
+for _, reporting in ipairs { false, true } do
+  config.mouse_bindings[#config.mouse_bindings + 1] = {
+    event = { Down = { streak = 1, button = 'Right' } },
+    mods = 'NONE', mouse_reporting = reporting, action = right_click,
+  }
+  config.mouse_bindings[#config.mouse_bindings + 1] = {
+    event = { Up = { streak = 1, button = 'Right' } },
+    mods = 'NONE', mouse_reporting = reporting, action = act.Nop,
+  }
+end
 
 if windows then
   config.default_prog = settings.default_shell == 'wsl' and wsl_command().args or powershell.args
