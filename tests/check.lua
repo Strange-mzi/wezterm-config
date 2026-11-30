@@ -49,9 +49,11 @@ local window = {
 }
 assert(config.default_prog[1] == 'powershell.exe')
 assert(config.disable_default_key_bindings ~= true)
-assert(config.font.attributes.weight == 'DemiBold')
-assert(config.font.families[2].family == 'Microsoft YaHei')
-assert(config.font.families[2].weight == 'Bold', 'Chinese fallback needs an explicit weight on Windows')
+assert(config.font.attributes.weight == 'Regular')
+assert(config.font.families[1] == 'Cascadia Mono')
+assert(config.font.families[3].family == 'Microsoft YaHei')
+assert(config.font.families[3].weight == 'Regular')
+assert(config.font_size == 11 and config.line_height == 1.0)
 assert(key(config, '1', 'CTRL').value.args[1] == 'powershell.exe')
 local wsl = key(config, '4', 'CTRL').value
 assert(wsl.args[1] == 'wsl.exe' and wsl.args[2] == '--cd' and wsl.args[3] == '~')

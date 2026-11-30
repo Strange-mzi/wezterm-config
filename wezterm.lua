@@ -73,18 +73,20 @@ local function split(direction)
 end
 
 config.color_scheme = 'Catppuccin Mocha'
-local fonts = { 'JetBrains Mono' }
+local fonts = { windows and 'Cascadia Mono' or 'JetBrains Mono' }
 if windows then
-  -- Windows fallback matching doesn't inherit the primary font's weight.
-  fonts[#fonts + 1] = { family = 'Microsoft YaHei', weight = 'Bold' }
-  -- The stable GDI locator can otherwise select the Regular TTC face.
-  config.font_dirs = { (os.getenv('WINDIR') or 'C:/Windows') .. '/Fonts' }
+  fonts[#fonts + 1] = 'JetBrains Mono'
+  fonts[#fonts + 1] = { family = 'Microsoft YaHei', weight = 'Regular' }
+  config.font_dirs = {
+    (os.getenv('WINDIR') or 'C:/Windows') .. '/Fonts',
+    config_dir .. '/fonts',
+  }
 end
 config.font = wezterm.font_with_fallback(settings.fonts or fonts, {
-  weight = settings.font_weight or 'DemiBold',
+  weight = settings.font_weight or 'Regular',
 })
-config.font_size = settings.font_size or 13
-config.line_height = 1.10
+config.font_size = settings.font_size or 11
+config.line_height = settings.line_height or 1.0
 config.window_background_opacity = 1.0
 config.window_padding = { left = 12, right = 12, top = 10, bottom = 10 }
 config.initial_cols = 128

@@ -45,10 +45,28 @@ function Set-ConfigFile([string]$Path, [byte[]]$Bytes) {
     }
 }
 
-Set-ConfigFile $destination ([IO.File]::ReadAllBytes($source))
 if (-not (Test-Path -LiteralPath $localSettings)) {
     Copy-Item -LiteralPath $example -Destination $localSettings
 }
+
+# Reuse Windows Terminal's installed Mono fonts without changing system fonts.
+$terminalPackage = $null
+try {
+    $terminalPackage = Get-AppxPackage -Name Microsoft.WindowsTerminal -ErrorAction Stop |
+        Sort-Object Version -Descending | Select-Object -First 1
+}
+catch { }
+if ($terminalPackage) {
+    foreach ($fontName in @('CascadiaMono.ttf', 'CascadiaMonoItalic.ttf')) {
+        $fontSource = Join-Path $terminalPackage.InstallLocation $fontName
+        if (Test-Path -LiteralPath $fontSource -PathType Leaf) {
+            $fontTarget = Join-Path (Join-Path $ConfigDir 'fonts') $fontName
+            Set-ConfigFile $fontTarget ([IO.File]::ReadAllBytes($fontSource))
+        }
+    }
+}
+
+Set-ConfigFile $destination ([IO.File]::ReadAllBytes($source))
 
 # Stable 20240203 checks ~/.wezterm.lua before ~/.config/wezterm/wezterm.lua.
 # Keep both version-specific discovery orders pointing to the same configuration.

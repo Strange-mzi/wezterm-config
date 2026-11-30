@@ -1,3 +1,4 @@
 wezterm.local.lua
 *.bak.*
 .DS_Store
+fonts/

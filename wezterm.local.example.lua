@@ -1,11 +1,12 @@
 -- Copy/edit as wezterm.local.lua beside the installed wezterm.lua.
 -- This file stays on each device; installer updates never overwrite it.
 return {
-  -- font_size = 13,
-  -- font_weight = 'DemiBold', -- Use 'Bold' for heavier text, 'Medium' for lighter.
+  -- font_size = 11,
+  -- font_weight = 'Regular',
+  -- line_height = 1.0,
   -- fonts = {
-  --   { family = 'JetBrains Mono', weight = 'DemiBold' },
-  --   { family = 'Microsoft YaHei', weight = 'Bold' },
+  --   { family = 'Cascadia Mono', weight = 'Regular' },
+  --   { family = 'Microsoft YaHei', weight = 'Regular' },
   -- },
 
   -- Windows only: start in WSL instead of PowerShell.

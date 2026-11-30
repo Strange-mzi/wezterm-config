@@ -2,12 +2,12 @@
 
 给 Windows、WSL 和 AI CLI 使用的 WezTerm 配置。采用 Catppuccin Mocha 配色、清晰的中英文字体和接近 Windows Terminal 的快捷键，同时提供项目标签、分屏与简单状态栏。
 
-配置为单个 Lua 文件，使用 WezTerm 内置功能，不需要额外的 Lua 插件、Nerd Font、Fish 或提示符框架。Linux、macOS 也可以安装，并保留原来的默认登录 Shell。
+配置为单个 Lua 文件，使用 WezTerm 内置功能，不需要额外的 Lua 插件、Nerd Font、Fish 或提示符框架。Windows 默认字体对齐 Windows Terminal 的 Cascadia Mono；Linux、macOS 使用 JetBrains Mono，并保留原来的默认登录 Shell。
 
 ## 外观与行为
 
-- 不透明的深色背景；默认 13 号半粗体（DemiBold）、1.10 行距。
-- JetBrains Mono 为英文字体；Windows 下从系统字体目录匹配明确指定 Bold 字重的微软雅黑，避免稳定版默认字体回退选择 Regular。
+- 不透明的深色背景；默认 11 号常规字重（Regular）、1.0 行距。
+- Windows 使用 Cascadia Mono，中文使用微软雅黑 Regular 回退；字体缺失时使用 JetBrains Mono。
 - 顶部标签显示编号、环境和项目目录，例如 `1  WSL / my-project`。
 - 活动标签使用蓝色背景；非活动标签有新输出时显示 `*`。它只表示新输出，不代表 Agent 正在等待输入。
 - 右侧状态栏显示当前环境、项目名和时间。
@@ -41,6 +41,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 已有的通用配置和用户目录旧入口都会先备份为 `文件名.bak.时间戳`；设备本地设置 `wezterm.local.lua` 在更新时保留。默认启动 Windows 自带的 PowerShell；PowerShell 7 可在设备本地设置中选择。
+
+如果本机已安装 Windows Terminal，安装器会将其现有的 Cascadia Mono 正体、斜体文件复制到配置目录的 `fonts` 子目录，供 WezTerm 直接使用。字体只保存在本机，不提交到仓库。没有 Windows Terminal 时仍可使用 JetBrains Mono 回退。
 
 稳定版 `20240203` 实际优先读取 `%USERPROFILE%\.wezterm.lua`，与新版文档的目录顺序不同。安装器会备份并将这个旧入口改为加载 `.config\wezterm\wezterm.lua`，因此两种目录顺序都会加载同一份配置。入口也会监视通用配置的更新，并把正确的本地设置目录传递给它。
 
@@ -99,8 +101,9 @@ sh install.sh
 
 ```lua
 return {
-  font_size = 13,
-  font_weight = 'DemiBold',     -- 可改为 Bold 加粗，或 Medium 减轻字重
+  font_size = 11,
+  font_weight = 'Regular',
+  line_height = 1.0,
   default_shell = 'wsl',       -- Windows：启动时直接进入 WSL
   powershell = 'pwsh.exe',      -- Windows：使用已安装的 PowerShell 7
   wsl_distribution = 'Ubuntu', -- 可省略，省略时使用系统默认发行版
@@ -111,7 +114,7 @@ return {
 
 本地设置不需要提交到 GitHub。仓库中的 `wezterm.local.example.lua` 仅用于首次安装；更新脚本不会覆盖已存在的本地设置。
 
-字号和字重是两项独立设置。如果英文太细，优先调整 `font_weight`，不必放大字号。Windows 默认中文回退单独指定为 Bold。如果自定义 `fonts` 列表，也可为每项分别指定 `family` 和 `weight`，参见本地设置模板。请求的字重由系统和 WezTerm 实际可用的字体文件匹配。
+字号、字重、行距可以分别设置。如果自定义 `fonts` 列表，也可为每项分别指定 `family` 和 `weight`，参见本地设置模板。字体和字号相同时，Windows Terminal 与 WezTerm 的不同渲染引擎仍可能产生细微显示差异。
 
 ## 更新与恢复
 
