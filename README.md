@@ -1,0 +1,144 @@
+# WezTerm Config
+
+给 Windows、WSL 和 AI CLI 使用的 WezTerm 配置。采用 Catppuccin Mocha 配色、清晰的中英文字体和接近 Windows Terminal 的快捷键，同时提供项目标签、分屏与简单状态栏。
+
+配置为单个 Lua 文件，使用 WezTerm 内置功能，不需要额外的 Lua 插件、Nerd Font、Fish 或提示符框架。Linux、macOS 也可以安装，并保留原来的默认登录 Shell。
+
+## 外观与行为
+
+- 不透明的深色背景；默认 13 号字、1.10 行距。
+- JetBrains Mono 为英文字体；Windows 下添加微软雅黑中文回退。
+- 顶部标签显示编号、环境和项目目录，例如 `1  WSL / my-project`。
+- 活动标签使用蓝色背景；非活动标签有新输出时显示 `*`。它只表示新输出，不代表 Agent 正在等待输入。
+- 右侧状态栏显示当前环境、项目名和时间。
+- 保留 20,000 行普通终端滚动缓存。AI CLI 内部的对话历史仍由各 CLI 自己管理。
+- Windows 上使用 `Ctrl+4` 直接打开系统默认的 WSL 发行版，无需先进入 CMD。
+- 在 WSL 中新建标签、分屏时继续使用 WSL。已获得 Linux 工作目录时沿用该目录，否则进入 Linux 用户主目录。
+
+## 安装
+
+先安装 [WezTerm](https://wezterm.org/install/)。最低要求为 `20240203-110809-5046fc22`，建议使用当前稳定版。
+
+### Windows
+
+在 PowerShell 中执行：
+
+```powershell
+git clone https://github.com/Strange-mzi/wezterm-config.git "$env:USERPROFILE\wezterm-config"
+Set-Location "$env:USERPROFILE\wezterm-config"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+如果已下载仓库 ZIP，解压后在仓库目录执行最后一条命令即可。安装脚本不会安装或升级 PowerShell、WSL。
+
+安装位置：
+
+```text
+%USERPROFILE%\.config\wezterm\wezterm.lua
+%USERPROFILE%\.config\wezterm\wezterm.local.lua
+```
+
+已有的目标配置会先备份为 `wezterm.lua.bak.时间戳`；设备本地设置 `wezterm.local.lua` 在更新时保留。默认启动 Windows 自带的 PowerShell；PowerShell 7 可在设备本地设置中选择。
+
+这里的 `.config\wezterm\wezterm.lua` 优先于此前手工创建的 `%USERPROFILE%\.wezterm.lua`。如果设置了 `WEZTERM_CONFIG_FILE`，或便携版程序目录中另有 `wezterm.lua`，请先确认 WezTerm 实际加载的配置位置。
+
+### Linux / macOS
+
+```sh
+git clone https://github.com/Strange-mzi/wezterm-config.git ~/wezterm-config
+cd ~/wezterm-config
+sh install.sh
+```
+
+安装到 `${XDG_CONFIG_HOME:-$HOME/.config}/wezterm/`，保留原有默认 Shell。安装的是运行 WezTerm 的操作系统配置；Windows 版 WezTerm 应运行 Windows 安装脚本，不必在 WSL 内重复安装。
+
+保存后通常会自动加载，也可按 `Ctrl+Shift+R` 重新加载。首次安装后可以另开一个窗口验证，已有任务窗口先保留。
+
+## 快捷键
+
+| 快捷键 | 功能 |
+| --- | --- |
+| `Ctrl+1` | Windows：新建 PowerShell 标签 |
+| `Ctrl+4` | Windows：直接新建 WSL 标签 |
+| `Ctrl+Shift+T` | 在当前环境中新建标签 |
+| `Ctrl+Shift+D` | 向右分屏 |
+| `Ctrl+Shift+E` | 向下分屏 |
+| `Ctrl+Shift+方向键` | 切换分屏（内置） |
+| `Ctrl+Shift+Z` | 放大 / 恢复当前分屏（内置） |
+| `Ctrl+Shift+W` | 关闭当前分屏；保留 WezTerm 的关闭确认机制 |
+| `Ctrl+Alt+R` | 重命名当前标签；提交空名称恢复自动命名 |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | 下一个 / 上一个标签（内置） |
+| `Ctrl+Shift+1`～`8` | 切换到已有的第 1～8 个标签（内置） |
+| `Ctrl+Shift+9` | 切换到最后一个标签（内置） |
+| `Ctrl+Shift+C` / `Ctrl+Shift+V` | 复制 / 粘贴（内置） |
+| `Ctrl+Shift+F` | 搜索终端文字（内置） |
+| `Ctrl+Shift+P` | 命令面板（内置） |
+| `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | 放大 / 缩小 / 重置字号（内置） |
+
+右键顶部 `+` 也可打开启动菜单。这份配置仅覆盖表中需要自定义的键位，其余默认快捷键继续可用。`Ctrl+1`、`Ctrl+4` 是创建环境；`Ctrl+Shift+数字` 是切换已有标签。
+
+## 每台设备的设置
+
+编辑安装目录中的 `wezterm.local.lua`，例如：
+
+```lua
+return {
+  font_size = 13,
+  default_shell = 'wsl',       -- Windows：启动时直接进入 WSL
+  powershell = 'pwsh.exe',      -- Windows：使用已安装的 PowerShell 7
+  wsl_distribution = 'Ubuntu', -- 可省略，省略时使用系统默认发行版
+}
+```
+
+只有确认设备上安装了对应程序或发行版后才添加该设置；发行版名称可用 `wsl -l -v` 查看。默认模板不指定用户名、路径或发行版。
+
+本地设置不需要提交到 GitHub。仓库中的 `wezterm.local.example.lua` 仅用于首次安装；更新脚本不会覆盖已存在的本地设置。
+
+## 更新与恢复
+
+其他设备不需要重新复制配置代码。进入克隆目录后更新：
+
+```powershell
+git pull --ff-only
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Linux、macOS 运行 `git pull --ff-only` 后执行 `sh install.sh`。安装脚本检测到通用配置内容发生变化时才备份并替换文件。
+
+需要恢复时，将安装目录中所需的 `wezterm.lua.bak.*` 复制回 `wezterm.lua`，然后重新加载 WezTerm。
+
+## 项目名、中文与运行状态
+
+项目目录来自 Shell 的工作目录信息。原生 WSL 域、SSH 和直接启动的 WSL 在元数据能力上有区别：如果 Shell 尚未向 WezTerm 报告 Linux 工作目录，标签只显示 `WSL`，新标签或分屏回到用户主目录。配置不会把 Windows 主机目录冒充为 Linux 项目目录。
+
+如需准确跟随 WSL 目录变化，可在 WSL 使用的 Bash 中按官方 [Shell integration](https://wezterm.org/shell-integration.html) 配置 OSC 7；不需要更换 Shell。该配置未自动修改 `.bashrc`、PowerShell profile 或 WSL 设置。
+
+Windows 版 WezTerm 的输入法支持默认启用。字体回退改善中文显示，不能保证修复系统输入法偶发失效。可在设备设置里自选系统已有的中文字体；Linux 需具备可用的中文字体。
+
+当前仓库的自动检查覆盖配置回调逻辑与安装器行为，不代表已经完成 Windows 实机中文输入、字体、DPI 或长时间 AI CLI 验收。
+
+## 验证
+
+在仓库目录运行：
+
+```sh
+lua tests/check.lua
+sh tests/install.sh
+```
+
+Windows PowerShell 安装器测试：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\install.ps1
+```
+
+Lua 检查使用 WezTerm API mock，覆盖 WSL 新标签 / 分屏、工作目录边界、标签状态和 Linux / macOS 默认 Shell。安装器测试使用临时目录，覆盖已有配置备份、重复安装和本地设置保留。GitHub Actions 对 Lua 和 Windows PowerShell 安装器分别检查。
+
+## 参考与许可
+
+- [Catppuccin for WezTerm](https://github.com/catppuccin/wezterm)：使用 WezTerm 内置 Mocha 配色。
+- [KevinSilvester/wezterm-config](https://github.com/KevinSilvester/wezterm-config)：借鉴标签栏和状态区的信息组织方式。
+- [deja666/wezterm-dotfiles](https://github.com/deja666/wezterm-dotfiles)：参考简洁布局与接近 Windows Terminal 的操作方式。
+- [WezTerm documentation](https://wezterm.org/config/files.html)：配置和事件 API。
+
+本仓库实现与安装脚本使用 [MIT License](LICENSE)。

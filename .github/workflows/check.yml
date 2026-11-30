@@ -1,0 +1,22 @@
+name: Check configuration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  lua-and-shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - run: lua5.4 tests/check.lua
+      - run: sh tests/install.sh
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: ./tests/install.ps1
